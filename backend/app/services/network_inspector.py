@@ -4,7 +4,6 @@ HTTP redirect chain tracing.
 """
 
 from __future__ import annotations
-from datetime import UTC, datetime
 
 import asyncio
 import ipaddress
@@ -12,7 +11,7 @@ import os
 import socket
 import ssl
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import urljoin, urlparse
 
 import httpx
@@ -105,14 +104,13 @@ def _sync_ssl_check(hostname: str) -> tuple[bool | None, str | None]:
         with (
             socket.create_connection((hostname, 443), timeout=3.0) as raw_sock,
             ctx.wrap_socket(raw_sock, server_hostname=hostname) as tls_sock,
-            ):
-            with ctx.wrap_socket(raw_sock, server_hostname=hostname) as tls_sock:
-                cert = tls_sock.getpeercert()
-                if not cert:
-                    return False, None
-                issuer_parts = dict(item[0] for item in cert.get("issuer", ()))
-                issuer = issuer_parts.get("organizationName") or issuer_parts.get("commonName")
-                return True, issuer
+        ):
+            cert = tls_sock.getpeercert()
+            if not cert:
+                return False, None
+            issuer_parts = dict(item[0] for item in cert.get("issuer", ()))
+            issuer = issuer_parts.get("organizationName") or issuer_parts.get("commonName")
+            return True, issuer
     except ssl.SSLError:
         return False, "Invalid or untrusted TLS certificate"
     except Exception:
