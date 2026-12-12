@@ -40,7 +40,14 @@ from ml.feature_extractor import (
 DEFAULT_OUTPUT_PATH = Path(__file__).resolve().parent / "artifacts" / "phishing_model.joblib"
 
 URL_COLUMN_CANDIDATES: tuple[str, ...] = ("url", "link", "domain", "uri")
-LABEL_COLUMN_CANDIDATES: tuple[str, ...] = ("type", "label", "class", "category", "target", "result")
+LABEL_COLUMN_CANDIDATES: tuple[str, ...] = (
+    "type",
+    "label",
+    "class",
+    "category",
+    "target",
+    "result",
+)
 BENIGN_ALIASES: set[str] = {"0", "benign", "safe", "legitimate", "good", "clean", "false"}
 DEFAULT_MALICIOUS_CLASSES: tuple[str, ...] = (
     "phishing",
@@ -186,18 +193,58 @@ def generate_synthetic_dataset(
     subtypes: list[str] = []
 
     benign_domains = [
-        "google.com", "github.com", "microsoft.com", "apple.com", "amazon.com",
-        "stackoverflow.com", "wikipedia.org", "nytimes.com", "bbc.co.uk",
-        "linkedin.com", "stripe.com", "cloudflare.com", "mozilla.org",
-        "python.org", "npmjs.com", "vercel.com", "render.com", "medium.com",
-        "dropbox.com", "slack.com", "notion.so", "figma.com", "spotify.com",
-        "adobe.com", "salesforce.com", "shopify.com", "atlassian.com",
+        "google.com",
+        "github.com",
+        "microsoft.com",
+        "apple.com",
+        "amazon.com",
+        "stackoverflow.com",
+        "wikipedia.org",
+        "nytimes.com",
+        "bbc.co.uk",
+        "linkedin.com",
+        "stripe.com",
+        "cloudflare.com",
+        "mozilla.org",
+        "python.org",
+        "npmjs.com",
+        "vercel.com",
+        "render.com",
+        "medium.com",
+        "dropbox.com",
+        "slack.com",
+        "notion.so",
+        "figma.com",
+        "spotify.com",
+        "adobe.com",
+        "salesforce.com",
+        "shopify.com",
+        "atlassian.com",
     ]
-    benign_subdomains = ["", "", "", "www.", "docs.", "blog.", "support.", "api.", "status.", "developer."]
+    benign_subdomains = [
+        "",
+        "",
+        "",
+        "www.",
+        "docs.",
+        "blog.",
+        "support.",
+        "api.",
+        "status.",
+        "developer.",
+    ]
     benign_paths = [
-        "", "/about", "/pricing", "/blog/2026/release-notes", "/docs/getting-started",
-        "/products/cloud-storage", "/en-us/help/contact", "/search?q=python+tutorial",
-        "/users/profile/settings", "/news/technology/ai-systems", "/open-source/security",
+        "",
+        "/about",
+        "/pricing",
+        "/blog/2026/release-notes",
+        "/docs/getting-started",
+        "/products/cloud-storage",
+        "/en-us/help/contact",
+        "/search?q=python+tutorial",
+        "/users/profile/settings",
+        "/news/technology/ai-systems",
+        "/open-source/security",
     ]
 
     half = n_samples // 2
@@ -207,7 +254,9 @@ def generate_synthetic_dataset(
         path = rng.choice(benign_paths)
         scheme = "https" if rng.random() > 0.05 else "http"
         if rng.random() > 0.75:
-            slug = "".join(rng.choices(string.ascii_lowercase + "-", k=rng.randint(8, 22))).strip("-")
+            slug = "".join(rng.choices(string.ascii_lowercase + "-", k=rng.randint(8, 22))).strip(
+                "-"
+            )
             path = f"{path}/{slug}"
         urls.append(f"{scheme}://{sub}{domain}{path}")
         labels.append(0)
@@ -215,7 +264,9 @@ def generate_synthetic_dataset(
 
     sus_tlds = list(SUSPICIOUS_TLDS)
     for _ in range(half):
-        archetype = rng.choice(["typosquat", "deep_subdomain", "ip_host", "token_heavy", "at_redirect"])
+        archetype = rng.choice(
+            ["typosquat", "deep_subdomain", "ip_host", "token_heavy", "at_redirect"]
+        )
         brand = rng.choice(PROTECTED_BRANDS)
         token1 = rng.choice(SUSPICIOUS_TOKENS)
         token2 = rng.choice(SUSPICIOUS_TOKENS)
@@ -235,7 +286,9 @@ def generate_synthetic_dataset(
             url = f"http://{ip}/{brand}/{token1}.php?user=%40victim&token={rand_hex}"
         elif archetype == "token_heavy":
             tld = rng.choice(sus_tlds)
-            url = f"{scheme}://{token1}-{brand}-{token2}.{tld}/confirm/account?continue=%2F{rand_hex}"
+            url = (
+                f"{scheme}://{token1}-{brand}-{token2}.{tld}/confirm/account?continue=%2F{rand_hex}"
+            )
         else:
             legit = rng.choice(["google.com", "microsoft.com", "paypal.com"])
             tld = rng.choice(sus_tlds)
@@ -388,7 +441,9 @@ def train_and_export(
     size_kb = os.path.getsize(output_path) / 1024
 
     print("\n--- Top Feature Importances ---")
-    paired = sorted(zip(FEATURE_NAMES, clf.feature_importances_, strict=True), key=lambda x: x[1], reverse=True)
+    paired = sorted(
+        zip(FEATURE_NAMES, clf.feature_importances_, strict=True), key=lambda x: x[1], reverse=True
+    )
     for name, imp in paired[:10]:
         print(f"  {name:<26} {imp:.4f}")
 
@@ -424,9 +479,7 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    selected_malicious = {
-        c.strip().lower() for c in args.malicious_classes.split(",") if c.strip()
-    }
+    selected_malicious = {c.strip().lower() for c in args.malicious_classes.split(",") if c.strip()}
     train_and_export(
         data_path=args.data,
         output_path=args.output,

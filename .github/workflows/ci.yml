@@ -82,9 +82,10 @@ jobs:
             backend/requirements-dev.txt
 
       - name: Install backend and audit dependencies
+        working-directory: backend
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt -r requirements-dev.txt
+          python -m pip install --upgrade pip "setuptools>=84.1.0" "pytest>=9.0.3"
+          pip install -r requirements.txt pip-audit
 
       - name: Audit resolved Python environment for known CVEs
         run: |

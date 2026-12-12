@@ -62,7 +62,9 @@ def test_validate_target_ssrf_blocks_schemes_and_internal_hosts(blocked_url: str
     assert reason is not None
 
 
-def test_validate_target_ssrf_blocks_private_dns_resolution(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_validate_target_ssrf_blocks_private_dns_resolution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     def _fake_getaddrinfo(host, port, proto=0):
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.128.0.42", 443))]
 
@@ -107,7 +109,9 @@ async def test_redirect_tracer_blocks_redirect_to_cloud_metadata(
 
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: mock_client_instance)
 
-    final_url, hops, block_reason = await _trace_redirects_safely("https://redirector.example.com/go")
+    final_url, hops, block_reason = await _trace_redirects_safely(
+        "https://redirector.example.com/go"
+    )
 
     assert final_url == "http://169.254.169.254/latest/meta-data/iam/"
     assert len(hops) == 2

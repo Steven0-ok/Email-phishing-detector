@@ -80,13 +80,15 @@ class PhishingMLPredictor:
             name = self.feature_names[idx]
             impact = float(signed_impacts[idx])
             pct = round((abs(impact) / total_abs) * 100, 1)
-            top_features.append(FeatureContribution(
-                feature=name,
-                label=_LABEL_MAP.get(name, name),
-                value=round(float(vec[idx]), 3),
-                direction="increases_risk" if impact >= 0 else "decreases_risk",
-                contribution_pct=pct,
-            ))
+            top_features.append(
+                FeatureContribution(
+                    feature=name,
+                    label=_LABEL_MAP.get(name, name),
+                    value=round(float(vec[idx]), 3),
+                    direction="increases_risk" if impact >= 0 else "decreases_risk",
+                    contribution_pct=pct,
+                )
+            )
 
         if ml_score >= 70:
             status = "fail"

@@ -26,15 +26,34 @@ _EXTRACTOR = tldextract.TLDExtract(
 )
 
 URL_SHORTENERS: set[str] = {
-    "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd",
-    "buff.ly", "rb.gy", "cutt.ly", "shorturl.at", "tiny.cc", "rebrand.ly",
+    "bit.ly",
+    "tinyurl.com",
+    "t.co",
+    "goo.gl",
+    "ow.ly",
+    "is.gd",
+    "buff.ly",
+    "rb.gy",
+    "cutt.ly",
+    "shorturl.at",
+    "tiny.cc",
+    "rebrand.ly",
 }
 
 SOCIAL_ENGINEERING_PATTERNS: tuple[str, ...] = (
-    "account suspended", "verify within 24 hours", "immediate action required",
-    "unauthorized login", "unusual sign-in activity", "confirm your identity",
-    "your account will be closed", "urgent security alert", "update payment method",
-    "wire transfer", "overdue invoice", "password expires today", "click below to verify",
+    "account suspended",
+    "verify within 24 hours",
+    "immediate action required",
+    "unauthorized login",
+    "unusual sign-in activity",
+    "confirm your identity",
+    "your account will be closed",
+    "urgent security alert",
+    "update payment method",
+    "wire transfer",
+    "overdue invoice",
+    "password expires today",
+    "click below to verify",
 )
 
 URL_REGEX = re.compile(
@@ -60,133 +79,159 @@ def analyze_heuristics(raw_url: str) -> tuple[int, list[EvidenceItem], bool]:
 
     if is_ip_literal(hostname):
         score += 35
-        evidence.append(EvidenceItem(
-            layer="Layer 1: Lexical & Heuristic",
-            title="Raw IP Address Host",
-            status="fail",
-            detail=f"Host uses raw IP ({hostname}) instead of a registered domain name.",
-            impact_score=35,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 1: Lexical & Heuristic",
+                title="Raw IP Address Host",
+                status="fail",
+                detail=f"Host uses raw IP ({hostname}) instead of a registered domain name.",
+                impact_score=35,
+            )
+        )
 
     typo_brand = detect_typosquat_brand(ext.domain)
     if typo_brand:
         score += 40
-        evidence.append(EvidenceItem(
-            layer="Layer 1: Lexical & Heuristic",
-            title="Brand Typosquatting Detected",
-            status="fail",
-            detail=f"Domain '{ext.domain}' closely mimics '{typo_brand}' (1-2 character edit distance).",
-            impact_score=40,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 1: Lexical & Heuristic",
+                title="Brand Typosquatting Detected",
+                status="fail",
+                detail=f"Domain '{ext.domain}' closely mimics '{typo_brand}' (1-2 character edit distance).",
+                impact_score=40,
+            )
+        )
     else:
-        evidence.append(EvidenceItem(
-            layer="Layer 1: Lexical & Heuristic",
-            title="Brand Impersonation Check",
-            status="pass",
-            detail="No close typosquatting match against monitored high-value brands.",
-            impact_score=0,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 1: Lexical & Heuristic",
+                title="Brand Impersonation Check",
+                status="pass",
+                detail="No close typosquatting match against monitored high-value brands.",
+                impact_score=0,
+            )
+        )
 
     if features["at_symbol_count"] > 0:
         score += 30
-        evidence.append(EvidenceItem(
-            layer="Layer 1: Lexical & Heuristic",
-            title="Obfuscated '@' Authority Symbol",
-            status="fail",
-            detail="URL contains '@', which browsers interpret by ignoring text preceding '@'.",
-            impact_score=30,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 1: Lexical & Heuristic",
+                title="Obfuscated '@' Authority Symbol",
+                status="fail",
+                detail="URL contains '@', which browsers interpret by ignoring text preceding '@'.",
+                impact_score=30,
+            )
+        )
 
     if "xn--" in hostname:
         score += 25
-        evidence.append(EvidenceItem(
-            layer="Layer 1: Lexical & Heuristic",
-            title="Punycode / IDN Domain",
-            status="warn",
-            detail="Hostname uses Punycode (xn--), which can disguise lookalike Unicode characters.",
-            impact_score=25,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 1: Lexical & Heuristic",
+                title="Punycode / IDN Domain",
+                status="warn",
+                detail="Hostname uses Punycode (xn--), which can disguise lookalike Unicode characters.",
+                impact_score=25,
+            )
+        )
 
     depth = int(features["subdomain_depth"])
     if depth >= 3:
         score += 20
-        evidence.append(EvidenceItem(
-            layer="Layer 1: Lexical & Heuristic",
-            title="Excessive Subdomain Nesting",
-            status="fail",
-            detail=f"Detected {depth} nested subdomain levels, often used to mask the true root domain.",
-            impact_score=20,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 1: Lexical & Heuristic",
+                title="Excessive Subdomain Nesting",
+                status="fail",
+                detail=f"Detected {depth} nested subdomain levels, often used to mask the true root domain.",
+                impact_score=20,
+            )
+        )
     elif depth == 2:
         score += 8
-        evidence.append(EvidenceItem(
-            layer="Layer 1: Lexical & Heuristic",
-            title="Multi-Level Subdomain",
-            status="warn",
-            detail=f"Detected {depth} subdomain levels under '{registered_domain}'.",
-            impact_score=8,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 1: Lexical & Heuristic",
+                title="Multi-Level Subdomain",
+                status="warn",
+                detail=f"Detected {depth} subdomain levels under '{registered_domain}'.",
+                impact_score=8,
+            )
+        )
 
     if is_shortener:
         score += 18
-        evidence.append(EvidenceItem(
-            layer="Layer 1: Lexical & Heuristic",
-            title="URL Shortener Service",
-            status="warn",
-            detail=f"Domain '{registered_domain}' masks the final destination until followed.",
-            impact_score=18,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 1: Lexical & Heuristic",
+                title="URL Shortener Service",
+                status="warn",
+                detail=f"Domain '{registered_domain}' masks the final destination until followed.",
+                impact_score=18,
+            )
+        )
 
     tld = ext.suffix.split(".")[-1].lower() if ext.suffix else ""
     if tld in SUSPICIOUS_TLDS:
         score += 15
-        evidence.append(EvidenceItem(
-            layer="Layer 1: Lexical & Heuristic",
-            title="High-Abuse Top-Level Domain",
-            status="warn",
-            detail=f"TLD '.{tld}' exhibits elevated phishing registration rates.",
-            impact_score=15,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 1: Lexical & Heuristic",
+                title="High-Abuse Top-Level Domain",
+                status="warn",
+                detail=f"TLD '.{tld}' exhibits elevated phishing registration rates.",
+                impact_score=15,
+            )
+        )
 
     url_len = int(features["url_length"])
     if url_len > 110:
         score += 15
-        evidence.append(EvidenceItem(
-            layer="Layer 1: Lexical & Heuristic",
-            title="Excessive URL Length",
-            status="warn",
-            detail=f"URL is {url_len} characters long, often used to hide parameters off-screen.",
-            impact_score=15,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 1: Lexical & Heuristic",
+                title="Excessive URL Length",
+                status="warn",
+                detail=f"URL is {url_len} characters long, often used to hide parameters off-screen.",
+                impact_score=15,
+            )
+        )
 
     if parsed.scheme.lower() != "https":
         score += 12
-        evidence.append(EvidenceItem(
-            layer="Layer 1: Lexical & Heuristic",
-            title="Unencrypted HTTP Protocol",
-            status="warn",
-            detail="Link does not enforce HTTPS transport encryption.",
-            impact_score=12,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 1: Lexical & Heuristic",
+                title="Unencrypted HTTP Protocol",
+                status="warn",
+                detail="Link does not enforce HTTPS transport encryption.",
+                impact_score=12,
+            )
+        )
     else:
-        evidence.append(EvidenceItem(
-            layer="Layer 1: Lexical & Heuristic",
-            title="HTTPS Scheme Present",
-            status="pass",
-            detail="URL specifies encrypted HTTPS transport.",
-            impact_score=0,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 1: Lexical & Heuristic",
+                title="HTTPS Scheme Present",
+                status="pass",
+                detail="URL specifies encrypted HTTPS transport.",
+                impact_score=0,
+            )
+        )
 
     matched_tokens = [tok for tok in SUSPICIOUS_TOKENS if tok in normalized.lower()]
     if len(matched_tokens) >= 2:
         score += 15
-        evidence.append(EvidenceItem(
-            layer="Layer 1: Lexical & Heuristic",
-            title="Credential-Harvesting Keywords",
-            status="warn",
-            detail=f"Found multiple sensitive keywords in URL: {', '.join(matched_tokens[:4])}.",
-            impact_score=15,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 1: Lexical & Heuristic",
+                title="Credential-Harvesting Keywords",
+                status="warn",
+                detail=f"Found multiple sensitive keywords in URL: {', '.join(matched_tokens[:4])}.",
+                impact_score=15,
+            )
+        )
 
     return min(score, 100), evidence, is_shortener
 

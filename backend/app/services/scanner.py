@@ -26,11 +26,7 @@ async def run_full_scan(raw_url: str) -> ScanResponse:
     if intel_result.flagged:
         final_score = 98
     else:
-        weighted = (
-            (0.35 * ml_score)
-            + (0.35 * heuristic_score)
-            + (0.30 * network_score)
-        )
+        weighted = (0.35 * ml_score) + (0.35 * heuristic_score) + (0.30 * network_score)
         high_layers = sum(s >= 50 for s in (ml_score, heuristic_score, network_score))
         if high_layers >= 2:
             weighted = max(weighted, 75.0)

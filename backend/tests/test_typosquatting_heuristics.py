@@ -41,7 +41,9 @@ def test_levenshtein_distance_accuracy(s1: str, s2: str, expected: int) -> None:
         ("dropb0x", "dropbox"),
     ],
 )
-def test_detect_typosquat_brand_catches_impersonation(domain_label: str, expected_brand: str) -> None:
+def test_detect_typosquat_brand_catches_impersonation(
+    domain_label: str, expected_brand: str
+) -> None:
     assert detect_typosquat_brand(domain_label) == expected_brand
 
 

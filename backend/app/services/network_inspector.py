@@ -159,7 +159,9 @@ async def _trace_redirects_safely(start_url: str) -> tuple[str, list[str], str |
     return current_url, hops, None
 
 
-async def inspect_network_and_domain(raw_url: str) -> tuple[int, list[EvidenceItem], NetworkMetadata]:
+async def inspect_network_and_domain(
+    raw_url: str,
+) -> tuple[int, list[EvidenceItem], NetworkMetadata]:
     """
     Execute Layer 2 checks concurrently with strict timeouts and SSRF protection.
     Returns (layer2_score_0_to_100, evidence_items, network_metadata).
@@ -171,13 +173,15 @@ async def inspect_network_and_domain(raw_url: str) -> tuple[int, list[EvidenceIt
     allowed, block_reason = await asyncio.to_thread(_validate_target_ssrf, normalized)
     if not allowed:
         is_ssrf = bool(block_reason and "SSRF" in block_reason)
-        evidence.append(EvidenceItem(
-            layer="Layer 2: Domain & Network",
-            title="Network Probe Halted",
-            status="fail" if is_ssrf else "warn",
-            detail=block_reason or "Target could not be safely reached.",
-            impact_score=30 if is_ssrf else 10,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 2: Domain & Network",
+                title="Network Probe Halted",
+                status="fail" if is_ssrf else "warn",
+                detail=block_reason or "Target could not be safely reached.",
+                impact_score=30 if is_ssrf else 10,
+            )
+        )
         meta = NetworkMetadata(
             final_url=normalized,
             redirect_hops=[normalized],
@@ -195,7 +199,9 @@ async def inspect_network_and_domain(raw_url: str) -> tuple[int, list[EvidenceIt
     ext = _EXTRACTOR(hostname)
     registered_domain = f"{ext.domain}.{ext.suffix}".lower() if ext.suffix else hostname
 
-    whois_task = asyncio.wait_for(asyncio.to_thread(_sync_whois_lookup, registered_domain), timeout=4.5)
+    whois_task = asyncio.wait_for(
+        asyncio.to_thread(_sync_whois_lookup, registered_domain), timeout=4.5
+    )
     ssl_task = asyncio.wait_for(asyncio.to_thread(_sync_ssl_check, hostname), timeout=3.5)
     redirect_task = _trace_redirects_safely(normalized)
 
@@ -216,92 +222,112 @@ async def inspect_network_and_domain(raw_url: str) -> tuple[int, list[EvidenceIt
     if domain_age_days is not None:
         if domain_age_days < 30:
             score += 35
-            evidence.append(EvidenceItem(
-                layer="Layer 2: Domain & Network",
-                title="Newly Registered Domain",
-                status="fail",
-                detail=f"Domain is only {domain_age_days} days old (threshold: 30 days).",
-                impact_score=35,
-            ))
+            evidence.append(
+                EvidenceItem(
+                    layer="Layer 2: Domain & Network",
+                    title="Newly Registered Domain",
+                    status="fail",
+                    detail=f"Domain is only {domain_age_days} days old (threshold: 30 days).",
+                    impact_score=35,
+                )
+            )
         elif domain_age_days < 180:
             score += 12
-            evidence.append(EvidenceItem(
-                layer="Layer 2: Domain & Network",
-                title="Young Domain Age",
-                status="warn",
-                detail=f"Domain registered {domain_age_days} days ago.",
-                impact_score=12,
-            ))
+            evidence.append(
+                EvidenceItem(
+                    layer="Layer 2: Domain & Network",
+                    title="Young Domain Age",
+                    status="warn",
+                    detail=f"Domain registered {domain_age_days} days ago.",
+                    impact_score=12,
+                )
+            )
         else:
-            evidence.append(EvidenceItem(
-                layer="Layer 2: Domain & Network",
-                title="Established Domain Age",
-                status="pass",
-                detail=f"Domain has been active for {domain_age_days} days.",
-                impact_score=0,
-            ))
+            evidence.append(
+                EvidenceItem(
+                    layer="Layer 2: Domain & Network",
+                    title="Established Domain Age",
+                    status="pass",
+                    detail=f"Domain has been active for {domain_age_days} days.",
+                    impact_score=0,
+                )
+            )
     else:
-        evidence.append(EvidenceItem(
-            layer="Layer 2: Domain & Network",
-            title="WHOIS Age Unavailable",
-            status="info",
-            detail="Registry WHOIS record omitted creation date or timed out.",
-            impact_score=0,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 2: Domain & Network",
+                title="WHOIS Age Unavailable",
+                status="info",
+                detail="Registry WHOIS record omitted creation date or timed out.",
+                impact_score=0,
+            )
+        )
 
     if ssl_valid is True:
-        evidence.append(EvidenceItem(
-            layer="Layer 2: Domain & Network",
-            title="Valid TLS Certificate",
-            status="pass",
-            detail=f"Verified TLS certificate issued by {ssl_issuer or 'trusted CA'}.",
-            impact_score=0,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 2: Domain & Network",
+                title="Valid TLS Certificate",
+                status="pass",
+                detail=f"Verified TLS certificate issued by {ssl_issuer or 'trusted CA'}.",
+                impact_score=0,
+            )
+        )
     elif ssl_valid is False:
         score += 25
-        evidence.append(EvidenceItem(
-            layer="Layer 2: Domain & Network",
-            title="Invalid TLS Certificate",
-            status="fail",
-            detail="TLS handshake failed due to untrusted, expired, or mismatched certificate.",
-            impact_score=25,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 2: Domain & Network",
+                title="Invalid TLS Certificate",
+                status="fail",
+                detail="TLS handshake failed due to untrusted, expired, or mismatched certificate.",
+                impact_score=25,
+            )
+        )
 
     hop_count = max(0, len(hops) - 1)
     if hop_block_reason:
         score += 30
-        evidence.append(EvidenceItem(
-            layer="Layer 2: Domain & Network",
-            title="Unsafe Redirect Blocked",
-            status="fail",
-            detail=hop_block_reason,
-            impact_score=30,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 2: Domain & Network",
+                title="Unsafe Redirect Blocked",
+                status="fail",
+                detail=hop_block_reason,
+                impact_score=30,
+            )
+        )
     elif hop_count >= 2:
         score += 18
-        evidence.append(EvidenceItem(
-            layer="Layer 2: Domain & Network",
-            title="Multi-Hop Redirect Chain",
-            status="warn",
-            detail=f"URL redirected {hop_count} times before reaching {final_url}.",
-            impact_score=18,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 2: Domain & Network",
+                title="Multi-Hop Redirect Chain",
+                status="warn",
+                detail=f"URL redirected {hop_count} times before reaching {final_url}.",
+                impact_score=18,
+            )
+        )
     elif hop_count == 1:
-        evidence.append(EvidenceItem(
-            layer="Layer 2: Domain & Network",
-            title="Single Redirect Detected",
-            status="info",
-            detail=f"Redirected once to {final_url}.",
-            impact_score=0,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 2: Domain & Network",
+                title="Single Redirect Detected",
+                status="info",
+                detail=f"Redirected once to {final_url}.",
+                impact_score=0,
+            )
+        )
     else:
-        evidence.append(EvidenceItem(
-            layer="Layer 2: Domain & Network",
-            title="Direct Destination",
-            status="pass",
-            detail="No intermediate HTTP redirects detected.",
-            impact_score=0,
-        ))
+        evidence.append(
+            EvidenceItem(
+                layer="Layer 2: Domain & Network",
+                title="Direct Destination",
+                status="pass",
+                detail="No intermediate HTTP redirects detected.",
+                impact_score=0,
+            )
+        )
 
     metadata = NetworkMetadata(
         final_url=final_url,
