@@ -36,6 +36,9 @@ async def run_full_scan(raw_url: str) -> ScanResponse:
             weighted = max(weighted, 75.0)
         final_score = int(min(100, max(0, round(weighted))))
 
+    if network_meta.ssrf_blocked:
+        final_score = max(final_score, 35)
+
     if final_score >= 70:
         verdict = "High Risk"
         summary = (

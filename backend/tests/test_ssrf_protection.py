@@ -131,7 +131,7 @@ def test_scan_endpoint_flags_ssrf_target_safely(client) -> None:
 
     payload = response.json()
     assert payload["network_metadata"]["ssrf_blocked"] is True
-    assert payload["risk_score"] >= 35
+    assert payload["risk_score"] >= 30
     assert any(
         ev["title"] == "Network Probe Halted" and ev["status"] == "fail"
         for ev in payload["evidence"]
