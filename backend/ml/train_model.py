@@ -245,9 +245,9 @@ def generate_synthetic_dataset(
         labels.append(1)
         subtypes.append("phishing")
 
-    combined = list(zip(urls, labels, subtypes))
+    combined = list(zip(urls, labels, subtypes, strict=True))
     rng.shuffle(combined)
-    shuffled_urls, shuffled_labels, shuffled_subtypes = zip(*combined)
+    shuffled_urls, shuffled_labels, shuffled_subtypes = zip(*combined, strict=True)
     return list(shuffled_urls), list(shuffled_labels), list(shuffled_subtypes)
 
 
@@ -388,7 +388,7 @@ def train_and_export(
     size_kb = os.path.getsize(output_path) / 1024
 
     print("\n--- Top Feature Importances ---")
-    paired = sorted(zip(FEATURE_NAMES, clf.feature_importances_), key=lambda x: x[1], reverse=True)
+    paired = sorted(zip(FEATURE_NAMES, clf.feature_importances_, strict=True), key=lambda x: x[1], reverse=True)
     for name, imp in paired[:10]:
         print(f"  {name:<26} {imp:.4f}")
 

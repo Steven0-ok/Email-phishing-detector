@@ -4,6 +4,7 @@ HTTP redirect chain tracing.
 """
 
 from __future__ import annotations
+from datetime import UTC, datetime
 
 import asyncio
 import ipaddress
@@ -88,8 +89,8 @@ def _sync_whois_lookup(registered_domain: str) -> tuple[int | None, str | None]:
         age_days: int | None = None
         if isinstance(creation, datetime):
             if creation.tzinfo is None:
-                creation = creation.replace(tzinfo=timezone.utc)
-            delta = datetime.now(timezone.utc) - creation
+                creation = creation.replace(tzinfo=UTC)
+            delta = datetime.now(UTC) - creation
             age_days = max(0, delta.days)
         registrar = record.registrar if isinstance(record.registrar, str) else None
         return age_days, registrar
@@ -101,7 +102,10 @@ def _sync_ssl_check(hostname: str) -> tuple[bool | None, str | None]:
     """Inspect TLS certificate validity and issuer on port 443."""
     try:
         ctx = ssl.create_default_context()
-        with socket.create_connection((hostname, 443), timeout=3.0) as raw_sock:
+        with (
+            socket.create_connection((hostname, 443), timeout=3.0) as raw_sock,
+            ctx.wrap_socket(raw_sock, server_hostname=hostname) as tls_sock,
+            ):
             with ctx.wrap_socket(raw_sock, server_hostname=hostname) as tls_sock:
                 cert = tls_sock.getpeercert()
                 if not cert:
