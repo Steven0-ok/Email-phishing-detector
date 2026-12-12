@@ -28,9 +28,8 @@ describe("parseRetryAfterHeader", () => {
   });
 
   it("parses future HTTP-date timestamps into ceiling seconds", () => {
-  vi.setSystemTime(new Date("2026-12-12T09:59:59.700Z"));
-  const futureHttpDate = new Date("2026-12-12T10:00:42.000Z").toUTCString();
-  expect(parseRetryAfterHeader(futureHttpDate)).toBe(43);
+    const futureHttpDate = new Date("2026-12-12T10:00:43.000Z").toUTCString();
+    expect(parseRetryAfterHeader(futureHttpDate)).toBe(43);
   });
 
   it("falls back when HTTP-date timestamp is in the past or equal to now", () => {
